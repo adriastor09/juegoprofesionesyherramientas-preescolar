@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Adivina el Oficio! - Juego Interactivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #FFDE59;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            transition: background-color 0.5s ease;
+        }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            z-index: 100;
+            border-radius: 2px;
+        }
+
+        .bubble-btn {
+            box-shadow: 0 8px 0 rgba(0,0,0,0.1);
+        }
+        
+        .bubble-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <!-- Header -->
+    <div class="text-center mb-6 animate__animated animate__fadeInDown">
+        <h1 class="text-4xl md:text-5xl text-orange-600 drop-shadow-md mb-2">¡Adivina quién soy! 🌟</h1>
+        <p class="text-lg text-blue-700 font-bold">Escucha, mira y descubre</p>
+    </div>
+
+    <!-- Game Container -->
+    <div id="game-container" class="w-full max-w-lg bg-white rounded-[40px] p-6 shadow-2xl relative border-[10px] border-blue-400 animate__animated animate__jackInTheBox">
+        
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 rounded-full h-4 mb-4 overflow-hidden">
+            <div id="progress-bar" class="bg-green-500 h-full transition-all duration-500" style="width: 12.5%"></div>
+        </div>
+
+        <div class="flex justify-between items-center mb-2">
+            <span id="level-indicator" class="bg-blue-100 text-blue-600 px-4 py-1 rounded-full font-bold">1 / 8</span>
+            <button onclick="speakCurrentHint()" class="bg-yellow-400 p-2 rounded-full hover:scale-110 transition-transform">
+                🔊 Escuchar
+            </button>
+        </div>
+
+        <!-- Tool Image Display -->
+        <div id="question-box" class="flex flex-col items-center justify-center py-8">
+            <div id="tool-emoji" class="text-9xl mb-4 animate__animated animate__bounceIn">🩺</div>
+            <p id="hint-text" class="text-2xl text-center font-bold text-purple-600 mb-6 px-4">"Uso esto para escuchar tu corazón..."</p>
+        </div>
+
+        <!-- Answer Area -->
+        <div id="answer-box" class="hidden flex flex-col items-center justify-center text-center py-8">
+            <div id="job-emoji" class="text-9xl mb-4 animate__animated animate__zoomInDown">👩‍⚕️</div>
+            <h2 id="job-name" class="text-4xl font-bold text-green-500 mb-4 uppercase tracking-wider animate__animated animate__heartBeat animate__infinite">¡La Doctora!</h2>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="flex justify-center gap-4 mt-4">
+            <button id="reveal-btn" onclick="revealAnswer()" class="bubble-btn bg-orange-500 hover:bg-orange-600 text-white px-8 py-5 rounded-3xl text-2xl font-bold transition-all w-full">
+                ¿Quién soy? 🤔
+            </button>
+            <button id="next-btn" onclick="nextLevel()" class="hidden bubble-btn bg-green-500 hover:bg-green-600 text-white px-8 py-5 rounded-3xl text-2xl font-bold transition-all w-full animate__animated animate__pulse animate__infinite">
+                ¡Siguiente! ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- Finish Screen -->
+    <div id="finish-screen" class="hidden text-center mt-10 animate__animated animate__zoomIn">
+        <div class="text-9xl mb-6">🏆</div>
+        <h2 class="text-5xl text-orange-600 font-bold mb-4">¡ERES UN GENIO!</h2>
+        <p class="text-2xl text-blue-700 mb-8">Conoces todos los oficios</p>
+        <button onclick="resetGame()" class="bg-blue-600 text-white px-12 py-6 rounded-full text-3xl font-bold shadow-xl hover:bg-blue-700 transition-colors">
+            Jugar de nuevo 🔄
+        </button>
+    </div>
+
+    <script>
+        const gameData = [
+            { tool: "🩺", hint: "Uso esto para escuchar tu corazón...", job: "¡La Doctora!", jobEmoji: "👩‍⚕️", color: "#FFDE59" },
+            { tool: "🚒", hint: "¡Tengo una manguera para apagar el fuego!", job: "¡El Bombero!", jobEmoji: "👨‍🚒", color: "#FFB3B3" },
+            { tool: "🍳", hint: "Uso una sartén para cocinar cosas ricas...", job: "¡La Cocinera!", jobEmoji: "👩‍🍳", color: "#C1E1C1" },
+            { tool: "🎨", hint: "¡Pinto cuadros con pinceles y colores!", job: "¡El Pintor!", jobEmoji: "👨‍🎨", color: "#E1C1FF" },
+            { tool: "✂️", hint: "Corto el pelo para que te veas muy guapo...", job: "¡La Peluquera!", jobEmoji: "💇‍♀️", color: "#FFC1E3" },
+            { tool: "🔨", hint: "Uso el martillo para construir muebles...", job: "¡El Carpintero!", jobEmoji: "👨‍🔧", color: "#FFE4C1" },
+            { tool: "🌻", hint: "Cuido las flores con mi regadera...", job: "¡La Jardinera!", jobEmoji: "👩‍🌾", color: "#D1FFC1" },
+            { tool: "🚀", hint: "¡Viajo a las estrellas en mi cohete!", job: "¡El Astronauta!", jobEmoji: "🧑‍🚀", color: "#C1F0FF" }
+        ];
+
+        let currentLevel = 0;
+        const synth = window.speechSynthesis;
+
+        const toolEmoji = document.getElementById('tool-emoji');
+        const hintText = document.getElementById('hint-text');
+        const jobEmoji = document.getElementById('job-emoji');
+        const jobName = document.getElementById('job-name');
+        const questionBox = document.getElementById('question-box');
+        const answerBox = document.getElementById('answer-box');
+        const revealBtn = document.getElementById('reveal-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const levelIndicator = document.getElementById('level-indicator');
+
+        function speak(text) {
+            if (synth.speaking) synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'es-ES';
+            utterance.rate = 0.9;
+            synth.speak(utterance);
+        }
+
+        function speakCurrentHint() {
+            speak(gameData[currentLevel].hint);
+        }
+
+        function revealAnswer() {
+            questionBox.classList.add('hidden');
+            answerBox.classList.remove('hidden');
+            revealBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+            
+            speak(gameData[currentLevel].job);
+            createConfetti();
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel < gameData.length) {
+                updateUI();
+            } else {
+                showFinish();
+            }
+        }
+
+        function updateUI() {
+            const data = gameData[currentLevel];
+            
+            // Update Text and Emoji
+            toolEmoji.innerText = data.tool;
+            hintText.innerText = data.hint;
+            jobEmoji.innerText = data.jobEmoji;
+            jobName.innerText = data.job;
+            
+            // Visuals
+            document.body.style.backgroundColor = data.color;
+            progressBar.style.width = ((currentLevel + 1) / gameData.length * 100) + '%';
+            levelIndicator.innerText = `${currentLevel + 1} / ${gameData.length}`;
+
+            // Reset States
+            questionBox.classList.remove('hidden');
+            answerBox.classList.add('hidden');
+            revealBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+
+            // Animations
+            toolEmoji.classList.remove('animate__bounceIn');
+            void toolEmoji.offsetWidth; // Trigger reflow
+            toolEmoji.classList.add('animate__bounceIn');
+
+            // Speak hint automatically after a short delay
+            setTimeout(() => speakCurrentHint(), 500);
+        }
+
+        function showFinish() {
+            document.getElementById('game-container').classList.add('hidden');
+            document.getElementById('finish-screen').classList.remove('hidden');
+            document.body.style.backgroundColor = "#FFDE59";
+            speak("¡Lo hiciste genial! ¡Felicidades!");
+            createConfetti(100);
+        }
+
+        function resetGame() {
+            currentLevel = 0;
+            document.getElementById('game-container').classList.remove('hidden');
+            document.getElementById('finish-screen').classList.add('hidden');
+            updateUI();
+        }
+
+        function createConfetti(amount = 30) {
+            for (let i = 0; i < amount; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-20px';
+                confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                confetti.style.animation = `fall ${Math.random() * 3 + 2}s linear forwards`;
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        // Initialize first hint speech
+        window.onload = () => {
+            setTimeout(() => speakCurrentHint(), 1000);
+        };
+
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes fall {
+                to {
+                    transform: translateY(100vh) rotate(360deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
